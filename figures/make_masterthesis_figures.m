@@ -1,13 +1,13 @@
 function[] = make_masterthesis_figures(eff1, eff2)
 
 % 1 = first protocol, 2 = second protocol
-p = [1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 2 2 2 2 2 2];
+p = [1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 2 2 2 2 2 2 2 2];
 
 % 1 = vrouw, 2 = man
-g = [1 2 1 2 1 2 2 2 2 1 2 1 1 2 1 2 1 1 2 2 1 1];
+g = [1 2 1 2 1 2 2 2 2 1 2 1 1 2 1 2 1 1 2 2 1 1 1 1];
     
 % 1 = duur, 2 = normal, 3 = kracht
-s = [3 2 3 3 2 3 1 3 3 1 2 1 2 2 1 2 3 2 3 1 1 3];
+s = [3 2 3 3 2 3 1 3 3 1 2 1 2 2 1 2 3 2 3 1 1 3 3 2];
 color = lines(5);
 
 speeds = {'60 deg/s', '120 deg/s', '240 deg/s'};
