@@ -1,13 +1,8 @@
-function[] = get_cycle_data(Ps)
+function[] = get_cycle_data(Ps, datafolder, visualize, trials)
 
 addpath(genpath(cd))
 
-datafolder = 'C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\dataset';
-
-visualize = 1;
 colors = lines(8);
-
-% Ps = 18;
 
 labs = {'VL_L', 'VM_L', 'RF_L', 'VL_R', 'VM_R', 'RF_R', 'BF', 'SM', 'GL', 'GM', 'TA'};
 
@@ -33,7 +28,7 @@ K = 1000;
 % Data_passive     = nan(K, N, M, 14);
 
 %% Load existing data
-cd('C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\dataset')
+cd(datafolder)
 load('cycle_data.mat', 'tlin', 'Data_active', 'Data_passive', 'Tcycle')
 
 %% Process
@@ -61,7 +56,7 @@ for P = Ps
         
         load(['P', num2str(P), '_data.mat'], 'data', 'conds')
         
-        for trial = 1:length(conds)
+        for trial = trials
             %             Data = [EMGn Kangle Vel Tknee];
             
             Data = [data(trial).EMG data(trial).Angle data(trial).Velocity data(trial).Torque];
@@ -95,21 +90,7 @@ for P = Ps
                 % correct the torque
                 Data(:,end) = Data(:,end) - func(I, acc_shift);
             end
-            
-%             figure(1)
-%             subplot(311)
-%             plot(Time, Vel);
-%             xlim([5 8])
-%             
-%             subplot(312)
-%             plot(Time, Acc);
-%             xlim([5 8])
-%             
-%             subplot(313)
-%             plot(Time, Tor); hold on
-%             plot(Time, func(I, acc_shift));
-%             xlim([5 8])
-%             
+                  
             ks = trial;
             
             %% get locs
@@ -145,27 +126,11 @@ for P = Ps
             locs = ids + round(fs * .5/.374);
             
             %% calc per cycle
-%             [b,a] = butter(1, 0.5/(.5*fs), 'low');
-%             Kangle = data(trial).Angle;
             t = data(trial).Time;
-%             Kangle_filt = filtfilt(b,a,Kangle);
-%             
-%             if strcmp(conds{trial}(1), 'c')
-%                 [~, alocs] = findpeaks(-Kangle_filt);
-%             else
-%                 [~, alocs] = findpeaks(Kangle_filt);
-%             end
-%             
-%             % only consider when greater than 1 s
-%             x1 = find(diff(t(alocs))>1, 1, 'first');
-%             x2 = find(diff(t(alocs))>1, 1, 'last');
-%             locs = alocs(x1:x2);
-%             pks = apks(x1:x2);
-            
+
             if ~strcmp(conds{trial}(1), 'I')
                 Ts = t(locs(2:end-1));
             else
-                
                 Ts = (1/.374):(1/.374):max(t);
             end
             
@@ -193,7 +158,7 @@ for P = Ps
                     if Ts(k) < 45
                         passiveData(:,k,i) = interp1(tau, Data(ids,i), linspace(0,1,length(tlin)));
                         
-                    elseif Ts(k) > 200 && Ts(k) < tmax
+                    elseif Ts(k) > 90 && Ts(k) < tmax
                         activeData(:,k,i) = interp1(tau, Data(ids,i), linspace(0,1,length(tlin)));
                         
                     end
@@ -234,26 +199,16 @@ for P = Ps
                 Data_active(:,ks, P, 14)  = mean(activeData(:,:,14), 2, 'omitnan');
             end
             
-%             figure(10)
-%             subplot(211)
-%             plot(tlin, Data_active(:,ks, P, i-2)); hold on
-%             plot(tlin, Data_passive(:,ks, P, i-2))
-%             
-%             subplot(212)
-%             plot(tlin, Data_active(:,ks, P, i))
-%             hold on
-%             plot(tlin, Data_passive(:,ks, P, i))
-%              plot(tlin, Data_active(:,ks, P, i)-Data_passive(:,ks, P, i))
-%             plot(tlin + tds, Data_passive(:,ks, P, i))
 
 
             %% plot per cycle
             if visualize
                 
+                figure(trial + (P-1)*10)
                 
                 for i = 1:size(Data,2)
                     
-                    figure(trial + (P-1)*10)
+                    
                     set(gcf, 'Name', conds{trial})
                     nexttile
                     
@@ -296,52 +251,11 @@ for P = Ps
     end
 end
 
-% return
-% %% plot summary
-% close all
-% colors = parula(11);
-% 
-% for k = 1:size(Data_active,2)
-%     figure(k)
-%     
-%     set(gcf, 'WindowState', 'maximized', 'Name', conds{k});
-%     
-%     for i = 1:size(Data_active,4)
-%         
-%         
-%         nexttile
-%         
-%         if ~strcmp(conds{k}(1), 'I')
-%             tcon = [find(Data_active(:,k,1,13) > 20, 1, 'first') find(Data_active(:,k,1,13) > 20, 1, 'last')];
-%             tecc = [find(Data_active(:,k,1,13) < -20, 1, 'first') find(Data_active(:,k,1,13) < -20, 1, 'last')];
-%             
-%             h = patch(tlin([tcon flip(tcon)]), 10*[-100 -100 100 100], [.9 .9 .9], 'linestyle', 'none'); hold on
-%             patch(tlin([tecc flip(tecc)]), 10*[-100 -100 100 100], [.9 .9 .9], 'linestyle', 'none'); hold on
-%         end
-%         
-%         for P = Ps
-%             
-%             
-%             plot(tlin, Data_active(:,k,P,i),'color', colors(P,:), 'linewidth', 1.5); hold on
-%             
-%             plot(tlin, Data_passive(:,k,P,i),'--','color', colors(P,:), 'linewidth', 1.5); hold on
-%             
-%         end
-%         
-%         title(labs{i})
-%         ylabel([labs{i}, units{i}])
-%         yline(0,'k--')
-%         box off
-%         
-%         ylim([ymins(i) ymaxs(i)])
-%         
-%         xlim([0 Tcycle(ks,P)])
-%         
-%     end
-% end
-
+% Data is samples X conditions X participants X variables
 %% Save
-cd('C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\dataset')
-save('cycle_data.mat', 'tlin', 'Data_active', 'Data_passive', 'labs', 'units','ymins', 'Tcycle')
+cd(datafolder)
+save('cycle_data.mat', 'tlin', 'Data_active', 'Data_passive', 'labs', 'units','ymins', 'Tcycle', 'ymaxs')
 
 end
+
+

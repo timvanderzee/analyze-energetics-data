@@ -1,9 +1,4 @@
-function[] = extract_faslen_and_phi(Ps)
-
-datafolder = 'C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\dataset';
-
-% Ps = 16;
-delay = 2;
+function[] = extract_faslen_and_phi(Ps, datafolder)
 
 for P = Ps
     disp(P)
@@ -21,6 +16,12 @@ for P = Ps
             
             disp(files(i).name);
             load(files(i).name, 'Fdat');
+            
+            if P == 24 && strcmp(files(i).name, 'p24_e30_tracked.mat') % sync issue
+                delay = .6; % bit of a guess
+            else
+                delay = 2;
+            end
             
             FL = Fdat.Region.FL;
             PEN = Fdat.Region.PEN;

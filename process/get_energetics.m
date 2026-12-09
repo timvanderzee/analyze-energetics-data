@@ -1,7 +1,4 @@
-function[] = get_energetics(Ps)
-
-datafolder = 'C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\dataset';
-
+function[] = get_energetics(Ps, datafolder, githubfolder, visualize)
 
 colors = lines(8);
 
@@ -40,6 +37,20 @@ Sdata(20).tstop(end-1:end) = [69 79]; % from merging files
 Sdata(21).tstop = 12:10:82; % based on excel
 % 22 default
 Sdata(23).tstop = [11:10:51 63:10:83]; % checked
+Sdata(24).tstop = [13, 24:10:84]; % guess
+
+% pause because of US issue
+Sdata(26).tstop = [11, 31:10:91]; 
+
+% last trial was not recorded initially
+Sdata(27).tstop = [11:10:71, 90]; 
+
+% cybex froze halfway
+Sdata(28).tstop = [11:10:41, 62:10:92]; 
+
+% regular
+Sdata(29).tstop = [11:10:81]; 
+Sdata(30).tstop = [11:10:81]; 
 
 % order (relevant for energetics)
 Sdata(1).order = [8 2 9 5 6 4 1 7 3];
@@ -65,6 +76,13 @@ Sdata(20).order = [4     6     2     7     3     8     5     1];
 Sdata(21).order = [4     5     8     6     3     7     1     2];
 Sdata(22).order = [3     7     1     4     2     8     6     5];
 Sdata(23).order = [8     2     3     1     6     5     4     7];
+Sdata(24).order = [5     2     1     7     6     8     3     4];
+Sdata(25).order = [4     3     8     1     5     2     6     7];
+Sdata(26).order = [6     3     7     8     5     1     2     4];
+Sdata(27).order = [5     2     6     4     8     7     1     3];
+Sdata(28).order = [6     1     4     3     8     7     2     5];
+Sdata(29).order = [4     5     6     3     7     2     1     8];
+Sdata(30).order = [3     2     5     4     7     6     1     8];
 
 % pre-allocate
 N = 9;
@@ -124,51 +142,70 @@ for P = Ps
     % net oxygen consumption
     VO2a3 = movmean(VO2i, [3 0],'SamplePoints',tint);
     RQa3 = movmean(RQi, [3 0],'SamplePoints',tint);
-    [VO2_rest(P), mid] = min(VO2a3);
-%     [VO2_rest(P)] = mean(VO2i(tint<5), 'omitnan');
+%     [VO2_rest(P), mid] = min(movmean(VO2i, 10, 'Endpoints', 'discard'));
+    [VO2_rest(P)] = mean(VO2i(tint<5), 'omitnan');
     
-    RQ_rest(P) = RQa3(mid);
+    [RQ_rest(P)] = mean(RQi(tint<5), 'omitnan');
+%     RQ_rest(P) = RQa3(mid);
     
     % baseline subtracted
     VO2n_raw = VO2i - VO2_rest(P); % raw
     VO2n_smooth = VO2a - VO2_rest(P); % smooth
     
-    
-    figure(P)
-    nexttile
-    plot(tr, VO2r - VO2_rest(P), 'color', [.8 .8 .8]); hold on
-    plot(tint, VO2n_smooth,'-', 'color', colors(2,:), 'linewidth', 2)
-    title('VO2')
-    
-    yline(0,'k--')
+    if visualize
+        figure(P)
+        nexttile
+        plot(tr, VO2r - VO2_rest(P), 'color', [.8 .8 .8]); hold on
+        plot(tint, VO2n_smooth,'-', 'color', colors(2,:), 'linewidth', 2)
+        title('VO2')
+
+        yline(0,'k--')
+    end
     
     tstop = Sdata(P).tstop;
     VO2m = nan(2, length(tstop));
     for i = 1:length(tstop)
-        xline(tstop(i), 'k--')
-        text(tstop(i), 1200, conds{Sdata(P).order(i)}, 'fontsize', 8, 'HorizontalAlignment', 'center')
         
-        VO2m(1,i) = interp1(tint, VO2n_smooth, tstop(i));
-        plot(tstop(i), VO2m(1,i), 'ko')
+        if visualize
+            xline(tstop(i), 'k--')
+            xline(tstop(i)-5, 'r--')
+            text(tstop(i), 1200, conds{Sdata(P).order(i)}, 'fontsize', 8, 'HorizontalAlignment', 'center')
+
+            VO2m(1,i) = interp1(tint, VO2n_smooth, tstop(i));
+            plot(tstop(i), VO2m(1,i), 'ko')
+        end
         
         % integral method
         id = tint > (tstop(i)-5) & tint < (tstop(i) + 5);
-        VO2m(2,i) = trapz(tint(id), VO2n_raw(id)) / 5;
+        
+        if P == 24 && i == 6 % mistake
+            task_duration = 4;
+        else
+            task_duration = 5;
+        end
+        
+        VO2m(2,i) = trapz(tint(id), VO2n_raw(id)) / task_duration;
         
     end
     
-    nexttile
-    plot(tr, RQr, 'color', [.8 .8 .8]); hold on
-    plot(tint, RQa,'-', 'color', colors(2,:), 'linewidth', 2)
-    title('RQ')
-    
-    yline(RQ_rest(P),'k--')
+    if visualize
+        nexttile
+        plot(tr, RQr, 'color', [.8 .8 .8]); hold on
+        plot(tint, RQa,'-', 'color', colors(2,:), 'linewidth', 2)
+        title('RQ')
+
+        yline(RQ_rest(P),'k--')
+    end
     
     RQm = nan(1, length(tstop));
     for i = 1:length(tstop)
+    if visualize
         xline(tstop(i), 'k--')
-        RQm(1,i) = interp1(tint, RQa, tstop(i));
+
         plot(tstop(i), RQm(1,i), 'ko')
+    end
+            
+        RQm(1,i) = interp1(tint, RQa, tstop(i));
         
         % integral method
         id = tint > (tstop(i)-5) & tint < (tstop(i) + 5);
@@ -184,12 +221,13 @@ for P = Ps
         for i = 1:2 
             Pmetn(P,1:length(VO2m),i) = (VO2m(i,:) /1000 / 60) .* joule_per_o2(i,:); % W
         end
+        
+        joule_per_o2r = polyval(polyfit(RQdata, joule_per_o2_data, 1), RQ_rest(P)); % Joule per L
+        Pmetr(P) = (VO2_rest(P) /1000 / 60) .* joule_per_o2r; % W
     end 
 end
 
 %% summary graphs
-if ishandle(300), close(300); end
-
 % vels = [60 120 240 -60 -120 -240 -5 5 0];
 % Pmet = nan(max(Ps), 9);
 
@@ -211,21 +249,23 @@ end
 % Sm = mean(Pmet,2);
 % Pmetc = Pmet - Sm + mean(Sm, 'omitnan');
 
-figure(300)
-for P = Ps
-    nexttile
-    bar(1:9, Pmet(P,:)); hold on
-    plot(1:9, Pmet_alt(P,:), 'linewidth', 2)
+if visualize
+    if ishandle(300), close(300); end
+    figure(300)
+    for P = Ps
+        nexttile
+        bar(1:9, Pmet(P,:)); hold on
+        plot(1:9, Pmet_alt(P,:), 'linewidth', 2)
+    end
+
+    xticklabels(conds)
+
+    % xticklabels(conds);
+    ylabel('Metabolic rate (W)')
+    box off
+    xlabel('Angular velocity condition (deg/s)') 
 end
 
-xticklabels(conds)
-
-% xticklabels(conds);
-ylabel('Metabolic rate (W)')
-box off
-xlabel('Angular velocity condition (deg/s)') 
-
-
 %% save
-cd('C:\Users\u0167448\Documents\GitHub\analyze-energetics-data\data')
-save('metabolics.mat', 'Pmet', 'Sdata', 'Pmet_alt')
+cd(fullfile(githubfolder, '\data'))
+save('metabolics.mat', 'Pmet', 'Sdata', 'Pmet_alt', 'Pmetr')

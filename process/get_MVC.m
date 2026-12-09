@@ -1,15 +1,9 @@
-function[] = get_MVC(Ps)
+function[] = get_MVC(Ps, datafolder, githubfolder, visualize)
 
-datafolder = 'C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\dataset';
 fs = 1000;
 dt = 1/fs;
-visualize = 1;
 
-% Ps = 18;
-
-muscle_names = {'VL_L', 'VM_L', 'RF_L', 'VL_R', 'VM_R', 'RF_R', 'BF', 'SM', 'GL', 'GM', 'TA', 'VL_L2'};
-
-enums = repmat([4 10 8 6 12 7 5 9 13 11 14 4], 20, 1);
+enums = repmat([4 10 8 6 12 7 5 9 13 11 14 4], 30, 1);
 
 names(1).fname = 'MVC_QUAD_L';
 names(1).chns = 1:3;
@@ -23,7 +17,12 @@ names(3).chns = 7:8;
 names(4).fname = 'MVC_ANKLE';
 names(4).chns = 9:11;
 
-for P = Ps
+if Ps > 28
+    names(5).fname = 'MVC_toes';
+    names(5).chns = 9:11;
+end
+
+for P = 1:30
     if P == 11
         % when using blue box
         enums(P,:) = [4 10 16 12 11 7 15 9 13 1 14 3];
@@ -35,7 +34,7 @@ end
 
 labs = {'VL_L', 'VM_L', 'RF_L', 'VL_R', 'VM_R', 'RF_R', 'BF', 'SM', 'GL', 'GM', 'TA'};
 
-m = 0;
+% m = 0;
 % MVC = nan(Ps,3,4);
 
 cd('C:\Users\u0167448\Documents\GitHub\analyze-energetics-data\data')
@@ -43,7 +42,7 @@ load('MVC.mat', 'MVCs', 'Tknee', 'MVC')
 
 % Tknee = nan(max(Ps),2);
 
-for k = 1:4
+for k = 1:length(names)
     
 for P = Ps
     
@@ -52,9 +51,6 @@ for P = Ps
 
     if exist(filename, 'file')
         data = ezc3dRead(filename);
-
-        % Check available analog channels
-        analogLabels = data.parameters.ANALOG.LABELS.DATA;
 
         % Read analog data
         analogData = data.data.analogs;  % [samples × channels]
@@ -83,6 +79,7 @@ for P = Ps
             EMGe(:,j) = EMGff - EMGb;
         end
 
+        % noise during MVC
         if k == 1 && P == 3
             EMGe(t>60,1) = nan;
         elseif k == 2 && P == 22
@@ -90,7 +87,7 @@ for P = Ps
         end
         
         if visualize
-            figure(k)
+            figure(P)
             nexttile
             set(gcf, 'name', names(k).fname)
 
@@ -102,7 +99,7 @@ for P = Ps
                 plot(t,EMGe(:,j) + j, 'k-', 'linewidth', 2)
             end
 
-            title(num2str(P))
+            title(strrep(names(k).fname, '_', '-'))
             xlim([0 min([max(t) 100])])
             box off
 
@@ -129,27 +126,7 @@ for P = Ps
             Amax = [mean(Ang(iact & iflex & istat)) mean(Ang(iact & iext & istat))];
 
             Tknee(P,:) = (Tmax - Tmin) * 1000;
-            
-            % torque
-%             figure(100)
-%             subplot(221)
-%             plot(t, EMGn)
-% 
-%             subplot(222)
-%             plot(t, Tor)
-% 
-%             subplot(223)
-%             plot(t, Ang)
-% 
-%             subplot(224)
-%             plot(Ang, Tor); hold on
-%             plot(Ang(irest & iflex & istat),Tor(irest & iflex & istat), '.')
-%             plot(Ang(irest & iext & istat),Tor(irest & iext & istat), '.')
-%             plot(Ang(iact & iflex & istat),Tor(iact & iflex & istat), '.')
-%             plot(Ang(iact & iext & istat),Tor(iact & iext & istat), '.')
-% 
-%             plot(Amin, Tmin, 'o')
-%             plot(Amax, Tmax, 'o')
+
         end
     else
         disp(['Does not exist: ', filename])
@@ -167,6 +144,16 @@ end
 %   - p5 GL: no signal (white 13)
 %   - p6 GL: no signal (white 13)
 
+% overrule if toe raise has higher activation
+if size(MVC,3) > 4
+    for i = 1:3
+        aMVC = max([MVC(Ps,i,4) MVC(Ps,i,5)]);
+        
+        MVC(Ps,i,4) = aMVC;
+    end
+end
+
+% lump together
 MVCs = [MVC(:,1:3,1) MVC(:,1:3,2) MVC(:,1:2,3) MVC(:,1:3,4)];
 
 %% remove MVCs
@@ -188,6 +175,6 @@ MVCs(6,9) = nan;
 %   - p6 TA: very noisy (white 14)
 
 %% save
-cd('C:\Users\u0167448\Documents\GitHub\analyze-energetics-data\data')
-save('MVC.mat', 'MVCs', 'Tknee', 'MVC')
+cd(fullfile(githubfolder, 'data'))
+save('MVC.mat', 'MVCs', 'Tknee', 'MVC', 'enums')
 end

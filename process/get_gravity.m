@@ -1,9 +1,7 @@
-function[] = get_gravity(Ps)
+function[] = get_gravity(Ps, datafolder, githubfolder, visualize)
 
-% Ps = 18;
-% As =  nan(length(Ps),3);
-
-cd('C:\Users\u0167448\Documents\GitHub\analyze-energetics-data\data')
+% start with existing values
+cd(fullfile(githubfolder, 'data'))
 load('gravity.mat', 'As', 'Bs')
 
 fs = 1000;
@@ -11,11 +9,10 @@ dt = 1/fs;
 
 % fitting functions
 func = @(a,x) a(1) * cosd(x-a(2)) + a(3);
-cfunc = @(a,x,y) sum((y - func(a,x)).^2);
-% as = linspace(-pi/2, pi, 100);
+cfunc = @(a,x,y) sum(abs(y - func(a,x)));
+
 as = linspace(-90, 180, 100);
 
-datafolder = 'C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\dataset';
 
 for P = Ps
     disp(P)
@@ -25,57 +22,58 @@ for P = Ps
     %% Cybex files
     cybex_folder = fullfile(subject_folder, 'cybex');
     
-%     subject_folder = ['C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\dataset\p', num2str(P), '\cybex'];
     
     if isfolder(cybex_folder)
         cd(cybex_folder)
         filename = ['p', num2str(P), '_ROM.c3d'];
         
         if exist(filename, 'file')
+            % read C3D file
             data = ezc3dRead(filename);
             
-            % Check available analog channels
-            analogLabels = data.parameters.ANALOG.LABELS.DATA;
-            
-            % Read analog data
+            % Extract analog data
             analogData = data.data.analogs;  % [samples × channels]
-            
             
             N = length(analogData);
             t = 0:dt:(N-1)*dt;           
             
             [b,a] = butter(1, 0.2/(.5*fs), 'low');
             
-            Kangle = analogData(:,17) * 180/pi;
-            Ktorq = analogData(:,20) * 1000;
-            Kvel = analogData(:,18);
+            Kangle  = analogData(:,17) * 180/pi;
+            Ktorq   = analogData(:,20) * 1000;
+            Kvel    = analogData(:,18);
             Kvel_filt = filtfilt(b,a,abs(Kvel));
             
             id = Kvel_filt(:) < .01; % & t(:) < 130;
             
-            %%
-            figure(P)
-            subplot(221)
-            plot(t, Kangle, t(id), Kangle(id));
-            
-            subplot(222)
-            plot(t, Kvel, t, Kvel_filt)
-            
-            subplot(223)
-            plot(t, Ktorq, t(id), Ktorq(id))
-            
-            subplot(224)
-            plot(Kangle(id), Ktorq(id),'.')
-            
+ 
             
             %% fit a cosine            
             A = fminsearch(@(a) cfunc(a,Kangle(id), Ktorq(id)), [1 1 1]);
-                        
-            hold on
-            plot(as, A(1)*cosd(as-A(2)) + A(3));
             
-            %% Save
+            % Save
             As(P,:) = A;
+            
+            %% optionally show
+            if visualize
+                figure(P)
+                subplot(321)
+                plot(t, Kangle, t(id), Kangle(id));
+
+                subplot(322)
+                plot(t, Kvel, t, Kvel_filt)
+
+                subplot(323)
+                plot(t, Ktorq, t(id), Ktorq(id))
+
+                subplot(324)
+                plot(Kangle(id), Ktorq(id),'.')
+              
+                hold on
+                plot(as, A(1)*cosd(as-A(2)) + A(3));
+            end
+            
+
             
         else
             if P == 7 % take it from MVC and nulhoek
@@ -129,14 +127,12 @@ for P = Ps
             end
         end
         
-        %% ultrasound
+        %% extract moment arm
         ultrasound_folder = fullfile(subject_folder, 'ultrasound');
-%         delay = 2;
         
         if isfolder(ultrasound_folder)
             cd(ultrasound_folder)
             filename = ['p', num2str(P), '_ROM.mat'];
-            
             
             load(filename, 'Time', 'FL');
 
@@ -150,32 +146,33 @@ for P = Ps
                 Faslen(t > 120) = nan;
             elseif P == 15
                 Faslen(t > 90) = nan;
-
             end
             
             isf = isfinite(Faslen);
             p0 = polyfit(Kangle(id(:)&isf(:)) * pi/180, Faslen(id(:)&isf(:)), 2);
+            options = optimoptions('fmincon','display','none');
             
-            p = fmincon(@(p) fitp(p, Kangle(id(:)&isf(:)) * pi/180,  Faslen(id(:)&isf(:))), p0, [1 0 0; 0 1 0], [0 -2]);
+            p = fmincon(@(p) fitp(p, Kangle(id(:)&isf(:)) * pi/180,  Faslen(id(:)&isf(:))), p0, [1 0 0; 0 1 0], [0 -2], ...
+                [], [], [], [], [], options);
             
             pd = polyder(p);
             
-            figure(2)
-            subplot(221)
-            plot(t, Kangle); hold on
-            plot(t(id), Kangle(id), '.'); hold on
-            
-            subplot(222)
+            if visualize
+            figure(P)
+
+            subplot(325)
             plot(t, Faslen); hold on
             plot(t(id), Faslen(id),'.'); hold on
             
-            subplot(223)
-            plot(Kangle(id) * pi/180, Faslen(id), '.'); hold on
-            plot((0:80)* pi/180, polyval(p, (0:80)* pi/180));
+            subplot(326)
+            plot(Kangle(id), Faslen(id), '.'); hold on
+            plot((0:80), polyval(p, (0:80)* pi/180));
+            end
             
-            subplot(224)
-            plot((0:80)* pi/180, polyval(pd, (0:80)* pi/180));
-            
+%             nexttile
+%             plot((0:80)* pi/180, polyval(pd, (0:80)* pi/180));
+
+            % save
             Bs(P,:) = pd;
             
         end
@@ -183,8 +180,24 @@ for P = Ps
     end
 end
 
+
+if visualize
+    titles = {'Angle', 'Velocity', 'Torque', 'Torque-angle', 'Fascicle length', 'Length-angle'};
+
+    for i = 1:6
+        subplot(3,2,i)
+        box off
+        title(titles{i})
+
+        if i < 5
+            xlim([0 max(t)])
+        end
+
+    end
+end
+
 %% save
-cd('C:\Users\u0167448\Documents\GitHub\analyze-energetics-data\data')
+cd(fullfile(githubfolder, 'data'))
 save('gravity.mat', 'As', 'Bs')
 
 end

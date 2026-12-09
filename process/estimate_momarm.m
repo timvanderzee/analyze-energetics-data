@@ -1,20 +1,16 @@
-function[] = estimate_momarm(Ps)
+function[] = estimate_momarm(Ps, datafolder, githubfolder)
 
 fs = 1000;
 dt = 1/fs;
 
-datafolder = 'C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\dataset';
-
-% Ps = 16;
-
 % conds = {'_nulhoek', '_ROM'};
 conds = {'_ROM'};
 
-colors = lines(25);
+colors = lines(30);
 
 % FLm = nan(15, 13, 2);
 % KAm = nan(15, 13, 2);
-Bs = nan(23,2);
+Bs = nan(30,2);
 
 for P = Ps
     disp(P)
@@ -68,7 +64,7 @@ for P = Ps
                 
                 Faslen = interp1(Time, FL, t) / 10; % mm -> cm
                 
-                %             Faslen(t > 100) = nan;
+                            Faslen(t > 80) = nan;
                 %
                 %             if P == 10
                 %                 Faslen(t > 50 & t < 70) = nan;
@@ -82,7 +78,7 @@ for P = Ps
                 isf = isfinite(Faslen);
                 p0 = polyfit(Kangle(id(:)&isf(:)) * pi/180, Faslen(id(:)&isf(:)), 2);
 
-                p = fmincon(@(p) fitp(p, Kangle(id(:)&isf(:)) * pi/180,  Faslen(id(:)&isf(:))), p0, [1 0 0; 0 1 0], [0 -.5]);
+                p = fmincon(@(p) fitp(p, Kangle(id(:)&isf(:)) * pi/180,  Faslen(id(:)&isf(:))), p0, [1 0 0; 0 1 0], [0 -2.5]);
 
                 pd = polyder(p);
 
@@ -135,8 +131,9 @@ for P = Ps
 end
 
 legend('location', 'best')
+
 %% save
-cd('C:\Users\u0167448\Documents\GitHub\analyze-energetics-data\data')
+cd(fullfile(githubfolder, 'data'))
 save('momarm.mat', 'Bs')
 
 return
@@ -208,6 +205,8 @@ function[cost] = fitp(p, x, y)
 
 yf = polyval(p, x);
 cost = sum((y(:)-yf(:)).^2);
+
+cost = sum(abs((y(:)-yf(:))));
 
 end
 
