@@ -1,44 +1,73 @@
 clear all; close all; clc
-addpath(genpath('C:\Users\u0167448\Documents\GitHub\analyze-energetics-data\analyze'))
-addpath(genpath('C:\Users\u0167448\Documents\GitHub\analyze-energetics-data\process'))
+datafolder = 'C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\dataset';
+githubfolder = 'C:\Users\u0167448\Documents\GitHub\analyze-energetics-data';
+addpath(genpath(githubfolder))
 
-Ps = 16;
+Ps = 29;
 
-%% convert US
-extract_faslen_and_phi(Ps)
+%% extract fascicle length from ultrasound file
+% - correcting for sync offset
+% - reducing the file size
 
-%% momarm
-Ps = 16:23;
-estimate_momarm(Ps)
+tic
+extract_faslen_and_phi(Ps, datafolder);
+toc
 
-%% gravity
-get_gravity(Ps);
+%% analyze passive trial
+% - extract gravitational torque
+% - computed moment arm from change in fascicle length
+
+tic
+get_gravity(17:30, datafolder, githubfolder, 1);
+toc
+
+%% zero angle
+tic
+get_zero_angle(Ps, datafolder, githubfolder, 0);
+toc
 
 %% mvc
-close all
-get_MVC(Ps)
+% - computes the MVC for each muscle
+
+tic
+get_MVC(Ps, datafolder, githubfolder, 0)
+toc
 
 %% convert
-convert_c3d_to_mat(Ps)
+% C3D to MAT
+% - downsampling with a factor 4
+% - filtering EMG
+% - correcting gravitational torque
+% - combining cybex data with ultrasound data
+
+convert_c3d_to_mat(Ps, datafolder, githubfolder)
 
 %% cycle data
-close all
-get_cycle_data(Ps)
+% - convert to data as function of cycle time
+tic
+get_cycle_data(16:30, datafolder, 0, 1:8)
+toc
+
+%% process data
+% - convert to data as function of cycle time
+tic
+process_cycle_data(16:29, datafolder)
+toc
+
+%% figure 2
+Ps = [16, 18:25, 27];
+figure2(Ps)
 
 %% get energetics
-close all
-Ps = [1:8, 10:15];
-get_energetics(Ps)
+% - xlsx to .mat
 
-%% analyze - dataset 1
-close all
-Ps = [1:8, 10:15];
-analyze_cycle_data(Ps, 1, 15)
+get_energetics(Ps,  datafolder, githubfolder, 0)
 
 %% analyze - dataset 2
 close all
-Ps = 16:23;
-analyze_cycle_data(Ps, 2, 16, 1)
+clc
+Ps = 16:29;
+analyze_cycle_data(Ps, 2, [])
  
  %% plot
 close all
@@ -51,8 +80,18 @@ Ps = 1:15;
 %% plot - dataset 2
 if ishandle(1), close(1); end
 figure(1)
-Ps = 16:23;
+Ps = 16:29;
 [Y, vm2] = analyze_energetics(Ps, 2, [], [], [], 'joint-based');
+
+%% quick stats
+Pmet = Y(:,:,2);
+
+dPmet = Pmet(1:4,:) - Pmet(5:8,:);
+
+if ishandle(2), close(2); end; figure(2)
+bar(1:4, mean(dPmet,2, 'omitnan')); hold on
+errorbar(1:4, mean(dPmet,2, 'omitnan'), std(dPmet,1,2, 'omitnan'), '.')
+
 
 %%
 figure(1)
@@ -68,66 +107,7 @@ close all
 figure(1)
 set(gcf, 'units', 'normalized', 'position', [.1 .1 .31 .25])
 
-%% velocity plot
-vels = [30 60 120 240];
-[~, id] = sort(vels);
 
-close all
-figure(2)
-color = lines(2);
-
-% gcolor = color;
-% gcolor([1
-
-% sigs = [-1 1];
-
-for j = 1:2
-    if j == 1
-        id = 1:4;
-    else
-        id = 5:8;
-    end
-    
-    vm = abs(vm2);
-
-    subplot(131)
-    bar(1:4, mean(vm2(id,:),2), 'facecolor', color(j,:)); hold on 
-    errorbar(1:4, mean(vm2(id,:),2), std(vm2(id,:),1,2),'.', 'color', color(j,:)); hold on 
-    
-    plot(1:4, vm2(id,:), '.-', 'color', [brighten(color(j,:), .3) .2])
-    box off
-    xticks(1:4)
-    xticklabels(vels)
-    xlabel('Joint velocity (deg/s)')
-    ylabel('Fascicle velocity (mm/s)')
-    title('Muscle fascicle velocity')
-    
-    
-    subplot(132)
-        plot(vm(id,:), Y(id,:,2), '.-', 'color', [brighten(color(j,:), .3) .2]); hold on
-    errorbar(mean(vm(id,:),2), mean(Y(id,:,2),2), std(Y(id,:,2),1,2), std(Y(id,:,2),1,2),std(vm(id,:),1,2),std(vm(id,:),1,2), 'o', ...
-        'color', color(j,:),  'markerfacecolor', color(j,:)); hold on 
-
-    box off
-    ylim([0 300])
-    xlabel('|Fascicle velocity| (mm/s)')
-    ylabel('Net metabolic rate (W)')
-    title('Metabolic energy cost')
-    
-    subplot(133)
-
-    plot(vm(id,:), Y(id,:,4), '.-', 'color',[brighten(color(j,:), .3) .2]); hold on
-    box off
-    
-    errorbar(mean(vm(id,:),2), mean(Y(id,:,4),2), std(Y(id,:,4),1,2), std(Y(id,:,4),1,2),std(vm(id,:),1,2),std(vm(id,:),1,2), 'o', ...
-        'color', color(j,:),  'markerfacecolor', color(j,:)); hold on 
-    yline(0, 'k-')
-    xlabel('|Fascicle velocity| (mm/s)')
-    ylabel('Mechanical efficiency (%)')
-    title('Mechanical efficiency')
-end
-
-set(gcf, 'units', 'normalized', 'position', [.1 .1 .31 .25])
 %% efficiency figures
 % i = 2;
 
