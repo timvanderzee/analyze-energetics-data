@@ -4,11 +4,33 @@ if nargin < 2
     Pi = [];
 end
 
-cd('C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\dataset')
-load('Processed_data.mat', 'data', 'tlins', 'mTcycle', 'tcon', 'tecc')
+datafolder = 'C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\dataset'; 
 
+Data = struct('agonist', [], 'antagonist', [], 'angle', [], 'omega',[], 'torque', [], 'length', [], ...
+    'power', [], 'momarm', [], 'vel', [], 'force', [], 'muscle_power', [] );
+
+%% lump participant data
+for P = Ps
+
+    cd(fullfile(datafolder, ['p', num2str(P)], 'cybex'))
+    load(['P', num2str(P), '_cycledata.mat'], 'data', 'tlins', 'Tcycle', 'tcon')
+
+    flds = fields(data);
+    
+    for j = 1:length(flds)
+        Data.(flds{j})(:,:,P) = data.(flds{j}).value;
+    end
+
+    % for fascicle length, compute the delta
+    Data.length(:,:,P) = Data.length(:,:,P) - mean(Data.length(:,:,P), 'all');
+    
+end
+
+data.length.ylim = [-50 50];
+
+%% plot
 vars = {'omega', 'agonist', 'antagonist', 'torque', 'length'};
- vels = [30 60 120 240 -30 -60 -120 -240 0 0 240];
+vels = [30 60 120 240 -30 -60 -120 -240 0 0 240];
  
 colors = lines(2);
 
@@ -42,7 +64,7 @@ for i = 1:length(vars)
             gcolor =  colors(jj,:)+.2;
             gcolor(gcolor>1) = 1;
             
-            y = data.(vars{i}).value(:,ks(jj,k),Ps);
+            y = Data.(vars{i})(:,ks(jj,k),Ps);
             
             patch([tlins(ks(jj,k),:) flip(tlins(ks(jj,k),:))]', [mean(y, 3, 'omitnan') + std(y, 1, 3, 'omitnan'); ...
             flip(mean(y, 3, 'omitnan')-std(y, 1, 3, 'omitnan'))], kcolors(jj,:), 'FaceAlpha', 1, 'linestyle', 'none'); hold on
@@ -50,14 +72,14 @@ for i = 1:length(vars)
         
         for jj = 1:2
             
-            plot(tlins(ks(jj,k),:), mean(data.(vars{i}).value(:,ks(jj,k),Ps), 3, 'omitnan'), '-','color', colors(jj,:), 'linewidth', 1.5); hold on
+            plot(tlins(ks(jj,k),:), mean(Data.(vars{i})(:,ks(jj,k),Ps), 3, 'omitnan'), '-','color', colors(jj,:), 'linewidth', 1.5); hold on
 
             gcolor =  colors(jj,:)+.2;
             gcolor(gcolor>1) = 1;
             
             if ~isempty(Pi)
-                plot(tlins(ks(jj,k),:), data.(vars{i}).value(:,ks(jj,k),Pi), '-', 'linewidth', 1, 'color', [1 1 1]); hold on
-                plot(tlins(ks(jj,k),:), data.(vars{i}).value(:,ks(jj,k),Pi), '-.', 'linewidth', 1, 'color', gcolor); hold on
+                plot(tlins(ks(jj,k),:), Data.(vars{i})(:,ks(jj,k),Pi), '-', 'linewidth', 1, 'color', [1 1 1]); hold on
+                plot(tlins(ks(jj,k),:), Data.(vars{i})(:,ks(jj,k),Pi), '-.', 'linewidth', 1, 'color', gcolor); hold on
             end
             
             if k == 1
@@ -87,7 +109,7 @@ for i = 1:length(vars)
             end
             
             ylim(data.(vars{i}).ylim)
-            xlim([0 mTcycle(ks(jj,k))])
+%             xlim([0 mTcycle(ks(jj,k))])
             
             box off
         end
@@ -119,6 +141,4 @@ set(h,'units', 'centimeters', 'position', [2 2 18 20])
 AddLetters2Plots(h,syms,'HShift' , -.005, 'VShift' , -.01, 'Direction' , 'TopDown', 'Fontsize', 12)
 
 %%
-cd('C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\figures')
-% figure(1)
-% exportgraphics(gcf,'figure2.png')
+end

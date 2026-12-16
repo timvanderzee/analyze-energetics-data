@@ -1,77 +1,62 @@
-function[h] = figure3(Ps)
+function[hh] = figure3(Ps, Pi)
 
-type = 2;
-
-if ishandle(1), close(1); end
-figure(1)
-
-if type == 1
-%     Ps = [7:8, 10:15];
-    
-    avels = [60 120 240];
-    kkmax = 3;
-    
-else
-%     Ps = 16:30;
-%     Ps = [16, 18:25, 27];
-    
-    avels = [30 60 120 240];
-    kkmax = 4;
+if nargin < 2
+    Pi = [];
 end
+    
+avels = [30 60 120 240];
+kkmax = 4;
 
-% extract some variables
-[X, vm2] = analyze_energetics(Ps, type, [], [], 1, 'joint-based');
+cd('C:\Users\u0167448\Documents\GitHub\analyze-energetics-data\data')
+load('mechanics_v2.mat', 'X', 'W', 'mTcycle')
+load('metabolics.mat', 'Pmet_alt')
+
+% take the second method
+Pmet = Pmet_alt(Ps,1:8);
+
+% compute mean power
+Pav = W(1:8,Ps,1) ./ mTcycle;
+
+% select the right stuff
+Xv(:,:,1) = X(:,Ps,5); % torque
+Xv(:,:,2) = Pav;
+Xv(:,:,3) = Pmet';
+Xv(:,:,4) = Pav./Pmet' * 100;
 
 %% make figure
-close all
-
 colors = lines(5);
 
 ylabs = {'Extension torque (N\cdotm)', 'Absolute joint power (W)', 'Net metabolic rate (W)', 'Absolute efficiency (%)'};
 titles = {'Knee torque',  'Mechanical work', 'Metabolic cost', 'Mechanical efficiency'};
 ymax = [ 50 50 300 50];
 
-Pi = [];
-
-signs = [1 -1.02];
-syms = '+-';
-fs = [6 8];
 
 %%
 
 
-figure(1)
+hh = figure;
 jjj = 1;
 
-if jjj == 1 % activation and torque
-    xid = [2 5 3 6];
-end
-
-ii = 0;
-
 % individual subjects
-for i = 1:length(xid)
-    
-    k = xid(i);
-    
-    ii = ii+1;
-    h(jjj,ii) = nexttile;
+for k = 1:kkmax
+
+    h(k) = nexttile;
     ls = '.-';
     
     for kk = 1:kkmax
         yline(0,'k-')
         
-        for j = 1:size(X,2)
+        for j = 1:size(Xv,2)
             if Ps(j) == Pi
                 lw = 2;
             else
                 lw = .5;
             end
             
-            plot(kk + [-.2 .2], abs([X(kk,j,k) X(kk+kkmax,j,k)]), ls,'color', .7*[1 1 1], 'linewidth', lw); hold on
+            plot(kk + [-.2 .2], abs([Xv(kk,j,k) Xv(kk+kkmax,j,k)]), ls,'color', .7*[1 1 1], 'linewidth', lw); hold on
             
             if kk < kkmax
-                plot([kk + .2 kk+1-.2], abs([X(kk+kkmax,j,k) X(kk+1,j,k)]), ':','color', .8*[1 1 1], 'linewidth', lw); hold on
+                plot([kk + .2 kk+1-.2], abs([Xv(kk+kkmax,j,k) Xv(kk+1,j,k)]), ':','color', .8*[1 1 1], 'linewidth', lw); hold on
             end
         end
     end
@@ -79,7 +64,7 @@ for i = 1:length(xid)
     
     for jj = 1:2
         % subtract individual offset
-        Xcor = X - mean(X,1) + mean(mean(X,2),1);
+        Xcor = Xv - mean(Xv,1) + mean(mean(Xv,2),1);
         
         if jj == 1
             Y = Xcor(1:kkmax,:,:);
@@ -102,12 +87,10 @@ end
 
 
 %% make nice
-ii = 0;
-
-for i = 1:length(xid)
+for i = 1:kkmax
         
-    axes(h(jjj,i))
-    set(gca, 'fontsize', 6)
+    axes(h(i))
+    set(h(i), 'fontsize', 6)
     
     if k == 1
         text(2.5, ymax(i)*.9, 'Concentric', 'color', colors(1,:), 'fontsize', 8, 'HorizontalAlignment', 'center')
@@ -122,39 +105,16 @@ for i = 1:length(xid)
     ylabel(ylabs{i}, 'fontsize', 8)
     title(titles{i}, 'fontsize', 8)
     ylim([0 ymax(i)])
-    
-    
     xlim([.5 kkmax+.5])
-    
-%     if i < 3
-%        xticklabels([])
-%        xlabel('')
-%     else
-       xlabel('Joint velocity (deg/s)', 'fontsize', 8)
-%     end
+    xlabel('Joint velocity (deg/s)', 'fontsize', 8)
 end
 
 
-
-
-%% labels panel A
-axes(h(1,1))
-
-
-%%
+%% size
 figure(1)
 set(gcf, 'units', 'centimeters', 'position', [2 2 19 5])
-% AddLetters2Plots(gcf, 'VShift' , -.12, 'HShift' , -.05)
 
-%%
-% dPmet = Xcor(1:4,:,3)-Xcor(5:8,:,3)
-
-cd('C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\figures')
-figure(1)
-exportgraphics(gcf,'figure3.png')
-
-
-
+end
 
 
 
