@@ -3,11 +3,24 @@ datafolder = 'C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\dataset';
 githubfolder = 'C:\Users\u0167448\Documents\GitHub\analyze-energetics-data';
 addpath(genpath(githubfolder))
 
-Ps = 29;
+Ps = 16;
+visualize = 1;
+
+%% convert
+% C3D to MAT
+%
+% input: pX_c60.c3d, pX_c120.c3d etc (OneDrive)
+% output: pX_c60.mat, pX_c120.mat etc (OneDrive)
+disp('convert')
+
+tic
+convert_c3d_to_mat(17:30, datafolder, githubfolder)
+toc
 
 %% extract fascicle length from ultrasound file
 % - correcting for sync offset
 % - reducing the file size
+disp('extract fascicle length from ultrasound file')
 
 tic
 extract_faslen_and_phi(Ps, datafolder);
@@ -16,57 +29,90 @@ toc
 %% analyze passive trial
 % - extract gravitational torque
 % - computed moment arm from change in fascicle length
+disp('analyze passive trial')
 
 tic
-get_gravity(17:30, datafolder, githubfolder, 1);
+get_gravity(18:32, datafolder, githubfolder, 0);
 toc
 
 %% zero angle
+disp('zero angle')
+
 tic
-get_zero_angle(Ps, datafolder, githubfolder, 0);
+get_zero_angle(16:32, datafolder, githubfolder, 1);
 toc
 
 %% mvc
 % - computes the MVC for each muscle
+disp('mvc')
+close all
+clc
+
+visualize = 1;
 
 tic
-get_MVC(Ps, datafolder, githubfolder, 0)
+get_MVC(32, datafolder, githubfolder, visualize)
 toc
 
-%% convert
-% C3D to MAT
+%% filter
 % - downsampling with a factor 4
 % - filtering EMG
 % - correcting gravitational torque
 % - combining cybex data with ultrasound data
+% - combines trials into single files
+%
+% input: pX_c60.mat, pX_c120.mat etc (OneDrive)
+% output: pX_data.mat (OneDrive)
+%
+tic
+filter_data(30, datafolder, githubfolder)
+toc
 
-convert_c3d_to_mat(Ps, datafolder, githubfolder)
+%% analyze EMG
+analyze_EMG(16:32, githubfolder, datafolder, visualize)
 
 %% cycle data
 % - convert to data as function of cycle time
+% input: PX_data.mat (OneDrive)
+% output: cycle_data.mat
+visualize = 1;
+trials = 1:8;
+
 tic
-get_cycle_data(16:30, datafolder, 0, 1:8)
+% profile on
+get_cycle_data(27, datafolder, visualize, 1)
+% profile viewer
 toc
 
 %% process data
 % - convert to data as function of cycle time
+% input: cycle_data.mat
+% output: Processed_data.mat
+
 tic
-process_cycle_data(16:29, datafolder)
+process_cycle_data(Ps, datafolder)
 toc
 
+%% get energetics
+% input: raw xlsx files
+% output: metabolics.mat
+
+tic
+get_energetics(Ps,  datafolder, githubfolder, visualize)
+toc
+
+return
 %% figure 2
-Ps = [16, 18:25, 27];
+Ps = [16, 18:25, 27, 31];
 figure2(Ps)
 
-%% get energetics
-% - xlsx to .mat
-
-get_energetics(Ps,  datafolder, githubfolder, 0)
-
 %% analyze - dataset 2
+% input: Processed_data.mat
+% output: mechanics.mat
+
 close all
 clc
-Ps = 16:29;
+Ps = 16:32;
 analyze_cycle_data(Ps, 2, [])
  
  %% plot
