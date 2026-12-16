@@ -1,10 +1,5 @@
 function[] = get_MVC(Ps, datafolder, githubfolder, visualize)
 
-fs = 1000;
-dt = 1/fs;
-
-enums = repmat([4 10 8 6 12 7 5 9 13 11 14 4], 30, 1);
-
 names(1).fname = 'MVC_QUAD_L';
 names(1).chns = 1:3;
 
@@ -17,121 +12,99 @@ names(3).chns = 7:8;
 names(4).fname = 'MVC_ANKLE';
 names(4).chns = 9:11;
 
-if Ps > 28
-    names(5).fname = 'MVC_toes';
-    names(5).chns = 9:11;
-end
-
-for P = 1:30
-    if P == 11
-        % when using blue box
-        enums(P,:) = [4 10 16 12 11 7 15 9 13 1 14 3];
-
-    elseif P > 11       
-        enums(P,:) = [4 10 16 12 11 7 3 9 1 1 14 4];
-    end
-end
-
+% channel names
 labs = {'VL_L', 'VM_L', 'RF_L', 'VL_R', 'VM_R', 'RF_R', 'BF', 'SM', 'GL', 'GM', 'TA'};
 
-% m = 0;
-% MVC = nan(Ps,3,4);
-
-cd('C:\Users\u0167448\Documents\GitHub\analyze-energetics-data\data')
-load('MVC.mat', 'MVCs', 'Tknee', 'MVC')
-
-% Tknee = nan(max(Ps),2);
+cd(fullfile(githubfolder, 'data'))
+load('MVC.mat', 'MVCs', 'Tmaxs')
 
 for k = 1:length(names)
     
-for P = Ps
-    
-
-    filename = [datafolder, '\P', num2str(P), '\cybex\p', num2str(P), '_', names(k).fname, '.c3d'];
-
-    if exist(filename, 'file')
-        data = ezc3dRead(filename);
-
-        % Read analog data
-        analogData = data.data.analogs;  % [samples × channels]
-
-        % filter
-        [b1,a1] = butter(1, 20/(.5*fs), 'high');
-        [b2,a2] = butter(1, 5/(.5*fs), 'low');
-
-        Tor = analogData(:,end-1);
-        Ang = analogData(:,end-4);
-        Vel = analogData(:,end-3);
+    for P = Ps
+        subject_folder = fullfile(datafolder, ['P', num2str(P)]);
+        cybex_folder = fullfile(subject_folder, 'cybex', 'MAT');
         
-        EMG = analogData(:,enums(P,names(k).chns));
-        N = length(analogData);
-        t = 0:dt:(N-1)*dt;
+        filename = fullfile(cybex_folder, ['P', num2str(P), '_', names(k).fname, '.mat']);
         
-        EMGf = nan(size(EMG));
-        EMGff = nan(size(EMG));
-        EMGe = nan(size(EMG));
-        
-        for j = 1:size(EMG,2)
-            EMGf(:,j) = filtfilt(b1,a1, EMG(:,j));
-%             EMGff = filtfilt(b2,a2,abs(EMGf(:,j)));
-            EMGff = movmean(abs(EMGf(:,j)),500);
-            EMGb = mean(EMGff(t < 1));
-            EMGe(:,j) = EMGff - EMGb;
-        end
-
-        % noise during MVC
-        if k == 1 && P == 3
-            EMGe(t>60,1) = nan;
-        elseif k == 2 && P == 22
-            EMGe(t>6.5,1) = nan;
-        end
-        
-        if visualize
-            figure(P)
-            nexttile
-            set(gcf, 'name', names(k).fname)
-
-            for j = 1:size(EMG,2)
-                plot(t,EMGf(:,j)+j); hold on
+        if exist(filename, 'file')
+            
+            % load file
+            load(filename, 't', 'Aknee', 'Vknee', 'Tknee', 'EMG');
+            fs = 1/mean(diff(t));
+            
+            % filter
+            [b1,a1] = butter(1, 20/(.5*fs), 'high');
+            
+            % only select channels of interest
+            EMGi = EMG(:,names(k).chns);
+            
+            EMGf = nan(size(EMGi));
+            EMGe = nan(size(EMGi));
+            
+            for j = 1:size(EMGi,2)
+                EMGf(:,j) = filtfilt(b1,a1, EMGi(:,j));
+                %             EMGff = filtfilt(b2,a2,abs(EMGf(:,j)));
+                EMGff = movmean(abs(EMGf(:,j)),500);
+                EMGb = mean(EMGff(t < 1));
+                EMGe(:,j) = EMGff - EMGb;
             end
-
-            for j = 1:size(EMG,2)
-                plot(t,EMGe(:,j) + j, 'k-', 'linewidth', 2)
+            
+            % noise during MVC
+            if k == 1 && P == 3
+                EMGe(t>60,1) = nan;
+            elseif k == 2 && P == 22
+                EMGe(t>6.5,1) = nan;
             end
-
-            title(strrep(names(k).fname, '_', '-'))
-            xlim([0 min([max(t) 100])])
-            box off
-
-            legend(labs{names(k).chns})
+            
+            if visualize
+                figure(P)
+                nexttile
+                set(gcf, 'name', names(k).fname)
+                
+                for j = 1:size(EMGi,2)
+                    plot(t,EMGf(:,j)+j*5); hold on
+                end
+                
+                for j = 1:size(EMGi,2)
+                    plot(t,EMGe(:,j) + j*5, 'k-', 'linewidth', 2)
+                    yline(j*5, 'k--')
+                end
+                
+                title(strrep(names(k).fname, '_', '-'))
+                xlim([0 min([max(t) 100])])
+                box off
+                yticks(5:5:(length(labs(names(k).chns))*5))
+                yticklabels(labs(names(k).chns))
+                
+%                 legend(labs{names(k).chns})
+            end
+            
+            for j = 1:size(EMGi,2)
+                MVCs(P,names(k).chns(j)) = max(EMGe(:,j));
+            end
+            
+            if k == 1
+                EMGn = mean(EMGe ./ MVCs(P,names(1).chns(k)),2, 'omitnan');
+                %
+                istat = abs(movmean(Vknee,100)) < (.1 * 180/pi);
+                irest = EMGn < .1;
+                iact = EMGn > .2;
+                iflex = Aknee < (.5*180/pi);
+                iext = Aknee > (1*180/pi);
+                
+                Tmin = [mean(Tknee(irest & iflex & istat)) mean(Tknee(irest & iext & istat))];
+                Tmax = [max(movmean(Tknee(iact & iflex & istat),100)) max(movmean(Tknee(iact & iext & istat),100))];
+                
+                Amin = [mean(Aknee(irest & iflex & istat)) mean(Aknee(irest & iext & istat))];
+                Amax = [mean(Aknee(iact & iflex & istat)) mean(Aknee(iact & iext & istat))];
+                
+                Tmaxs(P,:) = (Tmax - Tmin) * 1000;
+                
+            end
+        else
+            disp(['Does not exist: ', filename])
         end
-        
-        for j = 1:size(EMG,2)
-            MVC(P,j,k) = max(EMGe(:,j));
-        end
-        
-        if k == 1
-            EMGn = mean(EMGe ./ MVC(P,:,k),2, 'omitnan');
-    %         
-            istat = abs(movmean(Vel,100)) < .1;
-            irest = EMGn < .1;
-            iact = EMGn > .2;
-            iflex = Ang < .5;
-            iext = Ang > 1;
-
-            Tmin = [mean(Tor(irest & iflex & istat)) mean(Tor(irest & iext & istat))];
-            Tmax = [max(movmean(Tor(iact & iflex & istat),100)) max(movmean(Tor(iact & iext & istat),100))];
-
-            Amin = [mean(Ang(irest & iflex & istat)) mean(Ang(irest & iext & istat))];
-            Amax = [mean(Ang(iact & iflex & istat)) mean(Ang(iact & iext & istat))];
-
-            Tknee(P,:) = (Tmax - Tmin) * 1000;
-
-        end
-    else
-        disp(['Does not exist: ', filename])
     end
-end
 end
 
 % return
@@ -143,18 +116,18 @@ end
 % ANKLE
 %   - p5 GL: no signal (white 13)
 %   - p6 GL: no signal (white 13)
-
-% overrule if toe raise has higher activation
-if size(MVC,3) > 4
-    for i = 1:3
-        aMVC = max([MVC(Ps,i,4) MVC(Ps,i,5)]);
-        
-        MVC(Ps,i,4) = aMVC;
-    end
-end
-
-% lump together
-MVCs = [MVC(:,1:3,1) MVC(:,1:3,2) MVC(:,1:2,3) MVC(:,1:3,4)];
+% 
+% % overrule if toe raise has higher activation
+% if size(MVC,3) > 4
+%     for i = 1:3
+%         aMVC = max([MVC(Ps,i,4) MVC(Ps,i,5)]);
+%         
+%         MVC(Ps,i,4) = aMVC;
+%     end
+% end
+% 
+% % lump together
+% MVCs = [MVC(:,1:3,1) MVC(:,1:3,2) MVC(:,1:2,3) MVC(:,1:3,4)];
 
 %% remove MVCs
 MVCs(2,4) = nan;
@@ -176,5 +149,5 @@ MVCs(6,9) = nan;
 
 %% save
 cd(fullfile(githubfolder, 'data'))
-save('MVC.mat', 'MVCs', 'Tknee', 'MVC', 'enums')
+save('MVC.mat', 'Tmaxs', 'MVCs')
 end

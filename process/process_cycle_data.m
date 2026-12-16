@@ -7,6 +7,7 @@ load('cycle_data.mat', 'tlin', 'Data_active', 'Data_passive', 'Tcycle', 'labs', 
 Data_active(:,:,2:6,9) = nan;       % GL quality bad
 Data_active(:,:,[7 10],11) = nan;   % TA quality bad
 Data_active(:,:,11,8) = nan;        % SM quality bad
+Data_active(:,:,31,7) = nan;        % BF cross-talk
 
 %% replace zeros with NaNs for subjects missing ultrasound
 Faslen = Data_active(:,:,:,15);
@@ -79,7 +80,7 @@ data.power.units = ' (W)';
 data.power.ylim = [-400 200];
 
 %% calculate moment arm
-load('gravity.mat', 'Bs');
+load('momarm.mat', 'Bs');
 Bs(Bs==0) = nan;
 
 data.momarm.value = nan(size(data.angle.value));

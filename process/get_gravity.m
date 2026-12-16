@@ -13,43 +13,30 @@ cfunc = @(a,x,y) sum(abs(y - func(a,x)));
 
 as = linspace(-90, 180, 100);
 
-
 for P = Ps
-    disp(P)
+    disp(['Getting gravity torque from participant: ', num2str(P)])
 
     subject_folder = fullfile(datafolder, ['P', num2str(P)]);
     
     %% Cybex files
     cybex_folder = fullfile(subject_folder, 'cybex');
     
-    
     if isfolder(cybex_folder)
-        cd(cybex_folder)
-        filename = ['p', num2str(P), '_ROM.c3d'];
+        cd(fullfile(cybex_folder, 'MAT'))
+        filename = ['p', num2str(P), '_ROM.mat'];
         
         if exist(filename, 'file')
-            % read C3D file
-            data = ezc3dRead(filename);
             
-            % Extract analog data
-            analogData = data.data.analogs;  % [samples × channels]
-            
-            N = length(analogData);
-            t = 0:dt:(N-1)*dt;           
-            
+            % load file
+            load(filename, 't', 'Aknee', 'Vknee', 'Tknee');
+          
+            % determine static intervals
             [b,a] = butter(1, 0.2/(.5*fs), 'low');
-            
-            Kangle  = analogData(:,17) * 180/pi;
-            Ktorq   = analogData(:,20) * 1000;
-            Kvel    = analogData(:,18);
-            Kvel_filt = filtfilt(b,a,abs(Kvel));
-            
-            id = Kvel_filt(:) < .01; % & t(:) < 130;
-            
- 
-            
+            Vknee_filt = filtfilt(b,a,abs(Vknee));
+            id = Vknee_filt(:) < (.01*180/pi); % & t(:) < 130;
+
             %% fit a cosine            
-            A = fminsearch(@(a) cfunc(a,Kangle(id), Ktorq(id)), [1 1 1]);
+            A = fminsearch(@(a) cfunc(a,Aknee(id), Tknee(id)), [1 1 1]);
             
             % Save
             As(P,:) = A;
@@ -58,16 +45,16 @@ for P = Ps
             if visualize
                 figure(P)
                 subplot(321)
-                plot(t, Kangle, t(id), Kangle(id));
+                plot(t, Aknee, '-', t(id), Aknee(id), '.');
 
                 subplot(322)
-                plot(t, Kvel, t, Kvel_filt)
+                plot(t, Vknee, t, Vknee_filt)
 
                 subplot(323)
-                plot(t, Ktorq, t(id), Ktorq(id))
+                plot(t, Tknee, t(id), Tknee(id))
 
                 subplot(324)
-                plot(Kangle(id), Ktorq(id),'.')
+                plot(Aknee(id), Tknee(id),'.')
               
                 hold on
                 plot(as, A(1)*cosd(as-A(2)) + A(3));
@@ -96,25 +83,25 @@ for P = Ps
                     
                     [b,a] = butter(1, 0.5/(.5*fs), 'low');
                     
-                    Kangle = analogData(:,17) * 180/pi;
-                    Ktorq = analogData(:,20) * 1000;
-                    Kvel = analogData(:,18);
-                    Kvel_filt = filtfilt(b,a,abs(Kvel));
+                    Aknee = analogData(:,17) * 180/pi;
+                    Tknee = analogData(:,20) * 1000;
+                    Vknee = analogData(:,18);
+                    Vknee_filt = filtfilt(b,a,abs(Vknee));
                     
                     id = t < 5;
                     
                     figure(P)
                     subplot(311)
-                    plot(t(id), Kangle(id)); hold on
+                    plot(t(id), Aknee(id)); hold on
                     
                     subplot(312)
-                    plot(t(id), Ktorq(id)); hold on
+                    plot(t(id), Tknee(id)); hold on
                     
                     subplot(313)
-                    plot(Kangle(id), Ktorq(id),'.'); hold on
+                    plot(Aknee(id), Tknee(id),'.'); hold on
                     
-                    mKangle(j) = mean(Kangle(id));
-                    mKtorq(j) = mean(Ktorq(id));
+                    mKangle(j) = mean(Aknee(id));
+                    mKtorq(j) = mean(Tknee(id));
                 end
                 
                 A = fminsearch(@(a) cfunc(a,mKangle, mKtorq), [1 1 1]);
@@ -124,8 +111,13 @@ for P = Ps
                 % Save
                 As(P,:) = A;
                 
+            
+            else
+                
+                disp('Could not find file')
             end
         end
+            
         
         %% extract moment arm
         ultrasound_folder = fullfile(subject_folder, 'ultrasound');
@@ -149,10 +141,10 @@ for P = Ps
             end
             
             isf = isfinite(Faslen);
-            p0 = polyfit(Kangle(id(:)&isf(:)) * pi/180, Faslen(id(:)&isf(:)), 2);
+            p0 = polyfit(Aknee(id(:)&isf(:)) * pi/180, Faslen(id(:)&isf(:)), 2);
             options = optimoptions('fmincon','display','none');
             
-            p = fmincon(@(p) fitp(p, Kangle(id(:)&isf(:)) * pi/180,  Faslen(id(:)&isf(:))), p0, [1 0 0; 0 1 0], [0 -2], ...
+            p = fmincon(@(p) fitp(p, Aknee(id(:)&isf(:)) * pi/180,  Faslen(id(:)&isf(:))), p0, [1 0 0; 0 1 0], [0 -2], ...
                 [], [], [], [], [], options);
             
             pd = polyder(p);
@@ -165,7 +157,7 @@ for P = Ps
             plot(t(id), Faslen(id),'.'); hold on
             
             subplot(326)
-            plot(Kangle(id), Faslen(id), '.'); hold on
+            plot(Aknee(id), Faslen(id), '.'); hold on
             plot((0:80), polyval(p, (0:80)* pi/180));
             end
             
