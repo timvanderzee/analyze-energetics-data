@@ -51,6 +51,8 @@ Sdata(28).tstop = [11:10:41, 62:10:92];
 % regular
 Sdata(29).tstop = [11:10:81]; 
 Sdata(30).tstop = [11:10:81]; 
+Sdata(31).tstop = [10, 20, 31:10:61, 72, 82]+6;
+Sdata(32).tstop = [12:10:72, 84];
 
 % order (relevant for energetics)
 Sdata(1).order = [8 2 9 5 6 4 1 7 3];
@@ -83,6 +85,8 @@ Sdata(27).order = [5     2     6     4     8     7     1     3];
 Sdata(28).order = [6     1     4     3     8     7     2     5];
 Sdata(29).order = [4     5     6     3     7     2     1     8];
 Sdata(30).order = [3     2     5     4     7     6     1     8];
+Sdata(31).order = [6     4     3     5     7     2     8     1];
+Sdata(32).order = [5     3     7     4     1     6     2     8];
 
 % pre-allocate
 N = 9;
@@ -166,12 +170,13 @@ for P = Ps
     VO2m = nan(2, length(tstop));
     for i = 1:length(tstop)
         
+        VO2m(1,i) = interp1(tint, VO2n_smooth, tstop(i));
+
         if visualize
             xline(tstop(i), 'k--')
             xline(tstop(i)-5, 'r--')
             text(tstop(i), 1200, conds{Sdata(P).order(i)}, 'fontsize', 8, 'HorizontalAlignment', 'center')
 
-            VO2m(1,i) = interp1(tint, VO2n_smooth, tstop(i));
             plot(tstop(i), VO2m(1,i), 'ko')
         end
         
