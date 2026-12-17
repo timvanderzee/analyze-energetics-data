@@ -290,6 +290,11 @@ for P = Ps
         data.antagonist.units = ' (%)';
         data.antagonist.ylim = [-5 35];
         data.antagonist.labs = 'Antagonist act.';
+
+        data.contralateral.value = mean(Data_active(:,:,4:6), 3, 'omitnan'); % antagonist
+        data.contralateral.units = ' (%)';
+        data.contralateral.ylim = [-5 35];
+        data.contralateral.labs = 'Contralateral act.';
         
         % angle
         data.angle.value  = Data_active(:,:,12);
@@ -322,7 +327,7 @@ for P = Ps
         data.power.ylim = [-400 200];
         
         %% calculate moment arm
-        load('momarm.mat', 'Bs');
+        load('gravity.mat', 'Bs');
         Bs(Bs==0) = nan;
         
         data.momarm.value = nan(size(data.angle.value));

@@ -13,6 +13,8 @@ cfunc = @(a,x,y) sum(abs(y - func(a,x)));
 
 as = linspace(-90, 180, 100);
 
+colors = lines(40);
+
 for P = Ps
     disp(['Getting gravity torque from participant: ', num2str(P)])
 
@@ -43,21 +45,21 @@ for P = Ps
             
             %% optionally show
             if visualize
-                figure(P)
+%                 figure(P)
                 subplot(321)
-                plot(t, Aknee, '-', t(id), Aknee(id), '.');
+                plot(t, Aknee, '-', t(id), Aknee(id), '.', 'color', colors(P,:));
 
                 subplot(322)
-                plot(t, Vknee, t, Vknee_filt)
+                plot(t, Vknee, t, Vknee_filt, 'color', colors(P,:))
 
                 subplot(323)
-                plot(t, Tknee, t(id), Tknee(id))
+                plot(t, Tknee, t(id), Tknee(id), 'color', colors(P,:))
 
                 subplot(324)
-                plot(Aknee(id), Tknee(id),'.')
+                plot(Aknee(id), Tknee(id),'.', 'color', colors(P,:))
               
                 hold on
-                plot(as, A(1)*cosd(as-A(2)) + A(3));
+                plot(as, A(1)*cosd(as-A(2)) + A(3), 'color', colors(P,:));
             end
             
 
@@ -90,7 +92,7 @@ for P = Ps
                     
                     id = t < 5;
                     
-                    figure(P)
+%                     figure(P)
                     subplot(311)
                     plot(t(id), Aknee(id)); hold on
                     
@@ -150,23 +152,25 @@ for P = Ps
             pd = polyder(p);
             
             if visualize
-            figure(P)
+%                 figure(P)
 
-            subplot(325)
-            plot(t, Faslen); hold on
-            plot(t(id), Faslen(id),'.'); hold on
-            
-            subplot(326)
-            plot(Aknee(id), Faslen(id), '.'); hold on
-            plot((0:80), polyval(p, (0:80)* pi/180));
+                subplot(325)
+                plot(t, Faslen, 'color', colors(P,:)); hold on
+                plot(t(id), Faslen(id),'.', 'color', colors(P,:)); hold on
+
+                subplot(326)
+                plot(Aknee(id), Faslen(id), '.', 'color', colors(P,:)); hold on
+                plot((0:80), polyval(p, (0:80)* pi/180), 'color', colors(P,:));
             end
             
 %             nexttile
-%             plot((0:80)* pi/180, polyval(pd, (0:80)* pi/180));
+            plot((0:80), -polyval(pd, (0:80)* pi/180), '--', 'color', colors(P,:));
 
             % save
             Bs(P,:) = pd;
             
+        else
+            Bs(P,:) = nan(1,2);
         end
                 
     end
