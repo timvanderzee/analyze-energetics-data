@@ -3,7 +3,7 @@ datafolder = 'C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\dataset';
 githubfolder = 'C:\Users\u0167448\Documents\GitHub\analyze-energetics-data';
 addpath(genpath(githubfolder))
 
-Ps = 16;
+Ps = 28;
 visualize = 1;
 
 %% convert
@@ -30,9 +30,10 @@ toc
 % - extract gravitational torque
 % - computed moment arm from change in fascicle length
 disp('analyze passive trial')
+close all
 
 tic
-get_gravity(18:32, datafolder, githubfolder, 0);
+get_gravity(32, datafolder, githubfolder, visualize);
 toc
 
 %% zero angle
@@ -75,23 +76,25 @@ analyze_EMG(16:32, githubfolder, datafolder, visualize)
 % - convert to data as function of cycle time
 % input: PX_data.mat (OneDrive)
 % output: cycle_data.mat
-visualize = 1;
+visualize = 0;
 trials = 1:8;
+Ps = 32;
 
+close all
 tic
 % profile on
-get_cycle_data(27, datafolder, visualize, 1)
+get_cycle_data(Ps, datafolder, visualize, trials)
 % profile viewer
 toc
 
-%% process data
-% - convert to data as function of cycle time
-% input: cycle_data.mat
-% output: Processed_data.mat
-
-tic
-process_cycle_data(Ps, datafolder)
-toc
+% %% process data
+% % - convert to data as function of cycle time
+% % input: cycle_data.mat
+% % output: Processed_data.mat
+% 
+% tic
+% process_cycle_data(Ps, datafolder)
+% toc
 
 %% get energetics
 % input: raw xlsx files
