@@ -1,25 +1,38 @@
-clear all; close all; clc
+function[hh] = figure5(Ps, Pi)
 
 
-Ps = [16, 18:25, 27];
+% Ps = [16, 18:25, 27];
 
-figure(1)
-[vars, vm2] = analyze_energetics(Ps, 2, [], [], 1, 'muscle-based');
+cd('C:\Users\u0167448\Documents\GitHub\analyze-energetics-data\data')
+load(['mechanics_v2.mat'], 'Wm', 'mTcycle', 'vm', 'X', 'W', 'Ts')
+load('metabolics.mat', 'Pmet_alt')
+
+% activation
+Act = X(:,Ps,1);
+
+% take the second method
+Pmet = Pmet_alt(Ps,1:8);
+
+% compute mean power
+Pav = Wm(1:8,Ps,1) ./ mTcycle;
+
+% select the right stuff
+vars(:,:,1) = Pmet'./Act;
+vars(:,:,2) = Pav./Pmet' * 100;
+vm2 = vm(Ps,:)';
+
+% figure(1)
+% [vars, vm2] = analyze_energetics(Ps, 2, [], [], 1, 'muscle-based');
 
 %% subplot 1: velocity plot
-Pi = [];
+% Pi = [];
 clc
 
-% vels = [30 60 120 240];
-% [~, id] = sort(vels);
-
-close all
-figure(1)
 color = lines(2);
-kcolors = [.95 .95 1; 1 .95 .95];
+hh = figure;
 
 % variables
-vids = [1 3 6];
+vids = [1 1 2];
 ids = [1:4; 5:8];
 
 vels = [30 60 120 240];
@@ -34,10 +47,8 @@ for k = 1:length(vids)
         Y = vm2;
         
     else % other
-        
         Y = vars(:,:,vids(k));
     end
-    
     
     
     subplot(1,length(vids),k)
@@ -78,13 +89,11 @@ for k = 1:length(vids)
 end
 
 %% make nice
-
-figure(1)
-ylabels = {'Fascicle velocity (mm/s)', 'Net metabolic rate (W)', 'Abs. fascicle efficiency (%)'};
+ylabels = {'Fascicle velocity (mm/s)', 'Norm. metabolic rate (W/%MVC)', 'Abs. fascicle efficiency (%)'};
 xlabels = {'Joint velocity (deg/s)', 'Abs. fascicle velocity (mm/s)', 'Abs. fascicle velocity (mm/s)'};
-titles = {'Fascicle velocity', 'Metabolic cost', 'Fascicle efficiency'};
+titles = {'Fascicle velocity', 'Activation-normalized cost', 'Fascicle efficiency'};
 
-ylims = [0 200; 0 300; 0 35];
+ylims = [0 200; 0 50; 0 100];
 ylims(:,1) = -ylims(:,2)/30;
 
 for i = 1:(length(vids))
@@ -102,8 +111,11 @@ for i = 1:(length(vids))
         xticklabels(vels)
         ymaxs = get(gca, 'YLim');
 
-        text(1, ymaxs(2)*.75, 'Concentric', 'color', color(1,:), 'fontsize', 8, 'HorizontalAlignment', 'center')
-        text(1.5, ymaxs(2)*.85, 'Eccentric', 'color', color(2,:), 'fontsize', 8, 'HorizontalAlignment', 'center')
+        errorbar(1, ymaxs(2)*.75, 5, 'o', 'color', color(1,:), 'markerfacecolor', color(1,:), 'markersize', 5)
+        errorbar(1, ymaxs(2)*.85, 5, 'o', 'color', color(2,:), 'markerfacecolor', color(2,:), 'markersize', 5)
+        
+        text(1.5, ymaxs(2)*.75, 'Concentric', 'fontsize', 6)
+        text(1.5, ymaxs(2)*.85, 'Eccentric', 'fontsize', 6)
 
     else
         xticks(0:50:200)
@@ -117,12 +129,13 @@ end
 %%
 clc
 figure(1)
-set(gcf, 'units', 'centimeters',  'position', [2 2 18 5])
+set(gcf, 'units', 'centimeters',  'position', [2 2 18 7])
+end
 
-pause(1)
+% pause(1)
 % AddLetters2Plots(gcf, 'VShift' , -.06, 'HShift' , -.06)
 
 %%
-cd('C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\figures')
-figure(1)
-exportgraphics(gcf,'figure4.png')
+% cd('C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\figures')
+% figure(1)
+% exportgraphics(gcf,'figure4.png')

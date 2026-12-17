@@ -6,7 +6,7 @@ end
 
 datafolder = 'C:\Users\u0167448\OneDrive - KU Leuven\10. Energetics\dataset'; 
 
-Data = struct('agonist', [], 'antagonist', [], 'angle', [], 'omega',[], 'torque', [], 'length', [], ...
+Data = struct('agonist', [], 'antagonist', [],'contralateral', [], 'angle', [], 'omega',[], 'torque', [], 'length', [], ...
     'power', [], 'momarm', [], 'vel', [], 'force', [], 'muscle_power', [] );
 
 %% lump participant data
@@ -29,7 +29,7 @@ end
 data.length.ylim = [-50 50];
 
 %% plot
-vars = {'omega', 'agonist', 'antagonist', 'torque', 'length'};
+vars = {'omega', 'agonist', 'antagonist','contralateral', 'torque', 'length'};
 vels = [30 60 120 240 -30 -60 -120 -240 0 0 240];
  
 colors = lines(2);
@@ -48,7 +48,7 @@ for i = 1:length(vars)
         if i == 1
             yline(vels(k),'k--')
             yline(-vels(k),'k--')
-        elseif i == 2 || i == 3
+        elseif i == 2 || i == 3 || i == 4
             yline(20,'k--')
             yline(5,'k:')
         end
@@ -125,7 +125,7 @@ set(h, 'units', 'normalized', 'position', [.1 .1 .3 .8])
 k = 0;
 
 syms = {};
-Letters = 'ABCDE';
+Letters = 'ABCDEF';
 nums = 1:5;
 
 for i = 1:length(nums)

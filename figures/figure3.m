@@ -40,7 +40,7 @@ jjj = 1;
 % individual subjects
 for k = 1:kkmax
 
-    h(k) = nexttile;
+    h(k) = subplot(2,2,k);
     ls = '.-';
     
     for kk = 1:kkmax
@@ -112,7 +112,7 @@ end
 
 %% size
 figure(1)
-set(gcf, 'units', 'centimeters', 'position', [2 2 19 5])
+set(gcf, 'units', 'centimeters', 'position', [40 10 17 10])
 
 end
 

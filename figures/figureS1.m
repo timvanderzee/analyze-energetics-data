@@ -76,8 +76,11 @@ end
 subplot(141)
 ylabel('Muscle activation (%)', 'fontsize', 8)
     
-text(5,20, 'Concentric', 'fontsize', 8, 'color', colors(1,:))
-text(6,18, 'Eccentric', 'fontsize', 8, 'color', colors(2,:))
+errorbar(6, 20, 1, 'o', 'color', colors(1,:), 'markerfacecolor', colors(1,:), 'markersize', 5);
+errorbar(6, 18, 1, 'o', 'color', colors(2,:), 'markerfacecolor', colors(2,:), 'markersize', 5);
+
+text(7,20, 'Concentric', 'fontsize', 6)
+text(7,18, 'Eccentric', 'fontsize', 6)
 
 
 set(gcf, 'units', 'centimeters', 'position', [40 10 19 5])
